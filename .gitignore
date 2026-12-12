@@ -1,0 +1,4 @@
+.env
+__pycache__/
+moje_wyniki/
+.DS_Store
