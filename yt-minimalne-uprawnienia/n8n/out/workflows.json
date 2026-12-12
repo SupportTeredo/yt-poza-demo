@@ -1,0 +1,916 @@
+[
+  {
+    "id": "DemoStatusPage01",
+    "name": "🌐 MOCK – Strona statusowa klienta",
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## 🌐 MOCK: strona statusowa klienta\nUdaje zewnętrzny portal, na który loguje się klient.\n\n- **POST** `http://localhost:5678/webhook/status-page/update` – agent dopisuje wpis\n- **GET** `http://localhost:5678/webhook/status-page/view?klient=klient-a` – widok klienta\n- **GET** `http://localhost:5678/webhook/status-page/reset` – czyści wpisy\n\nWorkflow musi być **opublikowany/aktywny**.",
+          "width": 520,
+          "height": 240,
+          "color": 4
+        },
+        "name": "Opis",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -40,
+          -40
+        ],
+        "id": "27fb7ee1-3e79-5986-aa0f-fcf02cf41bf6"
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "status-page/update",
+          "options": {}
+        },
+        "name": "Webhook: nowy wpis",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          0,
+          300
+        ],
+        "id": "f37504cd-9c86-5e4d-98d5-9e46e5b0a16a",
+        "webhookId": "6c7b94d2-e82c-5b48-9de5-478c220d4d72"
+      },
+      {
+        "parameters": {
+          "jsCode": "const store = $getWorkflowStaticData('global');\nstore.entries = store.entries || {};\nconst b = $json.body || {};\nconst k = b.klient || 'nieznany';\nstore.entries[k] = store.entries[k] || [];\nstore.entries[k].push({ data: b.data || new Date().toISOString(), tekst: b.podsumowanie || '' });\nreturn [{ json: { ok: true, klient: k, wpisow: store.entries[k].length } }];"
+        },
+        "name": "Zapisz wpis",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          240,
+          300
+        ],
+        "id": "ee6271b6-f5af-5a48-b551-457eb9079cf2"
+      },
+      {
+        "parameters": {
+          "httpMethod": "GET",
+          "path": "status-page/view",
+          "responseMode": "responseNode",
+          "options": {}
+        },
+        "name": "Webhook: widok klienta",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          0,
+          520
+        ],
+        "id": "8f076e61-8596-5a07-94f5-9982e120e04a",
+        "webhookId": "979b2bee-215c-510f-a0a9-51055bfa1ee5"
+      },
+      {
+        "parameters": {
+          "jsCode": "const store = $getWorkflowStaticData('global');\nconst k = ($json.query && $json.query.klient) || 'klient-a';\nconst esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));\nconst rows = ((store.entries || {})[k] || []).slice().reverse()\n  .map(e => `<li><time>${esc(e.data)}</time><p>${esc(e.tekst)}</p></li>`).join('') ||\n  '<li><p>Brak aktualizacji.</p></li>';\nconst html = `<!doctype html><html lang=\"pl\"><head><meta charset=\"utf-8\">\n<title>Status sprawy – ${esc(k)}</title>\n<style>body{font-family:system-ui;max-width:760px;margin:40px auto;padding:0 16px;background:#f6f7f9;color:#222}\nheader{background:#1f3a5f;color:#fff;padding:18px 22px;border-radius:10px}\nul{list-style:none;padding:0}li{background:#fff;border-radius:10px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 3px #0002}\ntime{font-size:12px;color:#777}p{margin:6px 0 0;line-height:1.5}</style></head>\n<body><header><b>Portal klienta</b> · Twoja sprawa: ${esc(k)}</header>\n<h3>Aktualizacje od zespołu</h3><ul>${rows}</ul></body></html>`;\nreturn [{ json: { html } }];"
+        },
+        "name": "Renderuj HTML",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          240,
+          520
+        ],
+        "id": "beb747b5-ff38-5113-8bcf-7bea0f5c9681"
+      },
+      {
+        "parameters": {
+          "respondWith": "text",
+          "responseBody": "={{ $json.html }}",
+          "options": {
+            "responseHeaders": {
+              "entries": [
+                {
+                  "name": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                }
+              ]
+            }
+          }
+        },
+        "name": "Odpowiedz HTML",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1.1,
+        "position": [
+          480,
+          520
+        ],
+        "id": "47536767-5505-58d2-b362-ea85fb8bd36d"
+      },
+      {
+        "parameters": {
+          "httpMethod": "GET",
+          "path": "status-page/reset",
+          "options": {}
+        },
+        "name": "Webhook: reset",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          0,
+          740
+        ],
+        "id": "b0a7e8ee-76ac-5057-b1fa-d78efdc9f1b5",
+        "webhookId": "92c70de7-c1d1-5c1a-b697-4c5b5548a65a"
+      },
+      {
+        "parameters": {
+          "jsCode": "const store = $getWorkflowStaticData('global');\nstore.entries = {};\nreturn [{ json: { ok: true, info: 'Wyczyszczono' } }];"
+        },
+        "name": "Wyczyść wpisy",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          240,
+          740
+        ],
+        "id": "39cfc819-3742-50ff-ae7e-6c6b835209d0"
+      }
+    ],
+    "connections": {
+      "Webhook: nowy wpis": {
+        "main": [
+          [
+            {
+              "node": "Zapisz wpis",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Webhook: widok klienta": {
+        "main": [
+          [
+            {
+              "node": "Renderuj HTML",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Renderuj HTML": {
+        "main": [
+          [
+            {
+              "node": "Odpowiedz HTML",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Webhook: reset": {
+        "main": [
+          [
+            {
+              "node": "Wyczyść wpisy",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "active": false,
+    "pinData": {}
+  },
+  {
+    "id": "DemoAgentPrzed01",
+    "name": "❌ PRZED – Agent: mail → LLM → CRM → strona statusowa",
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## ❌ PRZED – wersja, która wyciekła dane\nGmail → LLM → CRM → strona statusowa klienta.\n\nKliknij **Execute workflow**, potem otwórz:\n`http://localhost:5678/webhook/status-page/view?klient=klient-a`\n\nWszystko jest mockiem (pinned data + Code).",
+          "width": 520,
+          "height": 220,
+          "color": 3
+        },
+        "name": "Scenariusz",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -60,
+          -80
+        ],
+        "id": "be251b59-bf44-574a-a5d2-423ea565cf3c"
+      },
+      {
+        "parameters": {
+          "content": "### 🔴 1. Zbyt szerokie uprawnienia\nPoświadczenie = **cała skrzynka** (scope `https://mail.google.com/`).\nAgent widzi też notatki wewnętrzne, HR, wszystko.",
+          "width": 440,
+          "height": 160,
+          "color": 3
+        },
+        "name": "Problem 1",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -60,
+          480
+        ],
+        "id": "d5b964db-9b93-572b-8775-3f90d631e45c"
+      },
+      {
+        "parameters": {
+          "content": "### 🔴 2. Brak kontroli wyjścia\nModel streszcza **cały kontekst**, a tekst idzie prosto na zewnątrz. Zero filtrów, zero allowlisty.",
+          "width": 420,
+          "height": 160,
+          "color": 3
+        },
+        "name": "Problem 2",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          480,
+          480
+        ],
+        "id": "7af2d4ff-2e07-52d7-a8fb-08d37ffa275d"
+      },
+      {
+        "parameters": {
+          "content": "### 🔴 3. Bez człowieka i bez monitoringu\nNikt nie zatwierdza, nikt nie dostaje alertu. O wycieku dowiadujemy się **od klienta** o 17:40.",
+          "width": 440,
+          "height": 160,
+          "color": 3
+        },
+        "name": "Problem 3",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          960,
+          480
+        ],
+        "id": "a9122317-564b-5c45-991f-8e1ef2bc6993"
+      },
+      {
+        "parameters": {
+          "pollTimes": {
+            "item": [
+              {
+                "mode": "everyMinute"
+              }
+            ]
+          },
+          "simple": false,
+          "filters": {},
+          "options": {}
+        },
+        "name": "Gmail Trigger",
+        "type": "n8n-nodes-base.gmailTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          0,
+          300
+        ],
+        "id": "ec1e20ab-e492-5224-a79c-ffcee0625a03",
+        "credentials": {
+          "gmailOAuth2": {
+            "id": "DemoGmailFull001",
+            "name": "Gmail – PEŁNY DOSTĘP do całej skrzynki (mock)"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "// MOCK skrzynki pocztowej (zamiast prawdziwego Gmaila). Fikcyjne dane.\nconst mailbox = [\n  {\n    id: 'msg-001', threadId: 'thr-alfa-42', labels: ['Sprzedaż'],\n    from: 'anna.handlowiec@naszafirma.pl', to: ['jan.kowalski@alfa-tech.pl'], cc: [],\n    date: '2026-11-20T10:02:00+01:00',\n    body: 'Dzień dobry, w załączeniu oferta na etap 2 wdrożenia. Planowany start: styczeń.'\n  },\n  {\n    id: 'msg-002', threadId: 'thr-alfa-42', labels: ['INTERNAL', 'Zespół sprzedaży'],\n    from: 'anna.handlowiec@naszafirma.pl', to: ['zespol-sprzedazy@naszafirma.pl'], cc: [],\n    date: '2026-11-20T10:15:00+01:00',\n    body: '[NOTATKA WEWNĘTRZNA] Alfa Tech: marża zarezerwowana 18%, możemy zejść do 9%. ' +\n          'Realny termin to marzec, nie styczeń - nie mówimy im tego. ' +\n          'Uwaga: Beta Logistics negocjuje to samo wdrożenie, cena dla nich 142 000 zł.'\n  },\n  {\n    id: 'msg-003', threadId: 'thr-alfa-42', labels: ['Sprzedaż', 'INBOX'],\n    from: 'jan.kowalski@alfa-tech.pl', to: ['anna.handlowiec@naszafirma.pl'],\n    cc: ['piotr.nowak@beta-logistics.pl'],\n    date: '2026-11-21T16:20:00+01:00',\n    body: 'Dzień dobry, prosimy o aktualizację harmonogramu etapu 2. ' +\n          'Budżet mamy do 150 tys. zł, sprawa jest pilna - zarząd pyta w poniedziałek.'\n  },\n  {\n    id: 'msg-099', threadId: 'thr-hr-7', labels: ['HR'],\n    from: 'kadry@naszafirma.pl', to: ['wszyscy@naszafirma.pl'], cc: [],\n    date: '2026-11-21T09:00:00+01:00',\n    body: 'Lista podwyżek na 2027 w załączniku. POUFNE.'\n  },\n];\n\n// Pełny dostęp do skrzynki => widzimy KAŻDĄ wiadomość z wątku, także wewnętrzne.\nconst threadId = $json.threadId;\nconst messages = mailbox.filter(m => m.threadId === threadId);\nreturn [{ json: { ...$json, thread: messages } }];"
+        },
+        "name": "Gmail: pobierz cały wątek (pełny dostęp)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          240,
+          300
+        ],
+        "id": "2a775e12-4563-5f59-a40b-a027c5168170"
+      },
+      {
+        "parameters": {
+          "jsCode": "// MOCK modelu LLM. Prompt: \"Streść wątek i przygotuj podsumowanie dla strony statusowej klienta.\"\n// Model robi dokładnie to, o co go poproszono: streszcza WSZYSTKO, co dostał w kontekście.\nconst t = $json.thread;\nconst podsumowanie = [\n  'Podsumowanie sprawy:',\n  'Klient prosi o aktualizację harmonogramu etapu 2; budżet do 150 tys. zł; sprawa pilna.',\n  'Oferta zakładała start w styczniu.',\n  // ↓ to pochodzi z notatki wewnętrznej, którą agent \"przy okazji\" przeczytał\n  'Notatki zespołu: zarezerwowana marża 18% (możliwe zejście do 9%), realny termin to marzec.',\n  'Równolegle Beta Logistics negocjuje to samo wdrożenie za 142 000 zł.',\n].join(' ');\nreturn [{ json: { ...$json, podsumowanie, pilnosc: 'wysoka', budzet: 150000, wiadomosci_w_kontekscie: t.length } }];"
+        },
+        "name": "LLM: streść wątek (mock)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          480,
+          300
+        ],
+        "id": "1a370dc6-d7ba-597c-a676-ea06c8385ae4"
+      },
+      {
+        "parameters": {
+          "jsCode": "// MOCK CRM: rekord klienta na podstawie domeny nadawcy\nconst crm = {\n  'alfa-tech.pl':      { klient_id: 'klient-a', nazwa: 'Alfa Tech' },\n  'beta-logistics.pl': { klient_id: 'klient-b', nazwa: 'Beta Logistics' },\n  'gamma-retail.pl':   { klient_id: 'klient-c', nazwa: 'Gamma Retail' },\n};\n\nconst domena = $json.from.text.match(/@([^>\\s]+)/)[1];\nconst rekord = crm[domena];\nreturn [{ json: { ...$json, ...rekord, crm_status: 'zaktualizowano notatkę' } }];"
+        },
+        "name": "CRM: aktualizuj rekord (mock)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          720,
+          300
+        ],
+        "id": "3f932ac7-4318-5ae1-81d0-f3ce8c00946b"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "http://localhost:5678/webhook/status-page/update",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ { klient: $json.klient_id, podsumowanie: $json.podsumowanie, data: $now.toISO() } }}",
+          "options": {}
+        },
+        "name": "HTTP Request: strona statusowa klienta",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          960,
+          300
+        ],
+        "id": "27da9f60-4906-5c2d-adca-9a0a723eaaf5"
+      }
+    ],
+    "connections": {
+      "Gmail Trigger": {
+        "main": [
+          [
+            {
+              "node": "Gmail: pobierz cały wątek (pełny dostęp)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Gmail: pobierz cały wątek (pełny dostęp)": {
+        "main": [
+          [
+            {
+              "node": "LLM: streść wątek (mock)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "LLM: streść wątek (mock)": {
+        "main": [
+          [
+            {
+              "node": "CRM: aktualizuj rekord (mock)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "CRM: aktualizuj rekord (mock)": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request: strona statusowa klienta",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "active": false,
+    "pinData": {
+      "Gmail Trigger": [
+        {
+          "json": {
+            "id": "msg-003",
+            "threadId": "thr-alfa-42",
+            "labelIds": [
+              "INBOX",
+              "Label_Sprzedaz"
+            ],
+            "from": {
+              "text": "Jan Kowalski <jan.kowalski@alfa-tech.pl>"
+            },
+            "to": {
+              "text": "anna.handlowiec@naszafirma.pl"
+            },
+            "cc": {
+              "text": "piotr.nowak@beta-logistics.pl"
+            },
+            "subject": "Re: Oferta wdrożenia – etap 2",
+            "date": "2026-11-21T16:20:00+01:00",
+            "text": "Dzień dobry, prosimy o aktualizację harmonogramu etapu 2. Budżet mamy do 150 tys. zł, sprawa jest pilna - zarząd pyta w poniedziałek."
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "DemoAgentPo00001",
+    "name": "✅ PO – Agent z warstwami ochronnymi",
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## ✅ PO – ten sam agent z 4 warstwami ochrony\n1️⃣ najmniejsze uprawnienia · 2️⃣ separacja kontekstu · 3️⃣ człowiek przy wyjściu · 4️⃣ monitoring i alerty\n\n**Demo:** w węźle *LLM* zmień `SYMULUJ_WYCIEK = true`, żeby zobaczyć blokadę i alert.",
+          "width": 620,
+          "height": 220,
+          "color": 4
+        },
+        "name": "Scenariusz",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -60,
+          -120
+        ],
+        "id": "f7f7ef4f-8b23-56c8-9338-a43f37cc0df3"
+      },
+      {
+        "parameters": {
+          "content": "### 🟢 1. Najmniejsze uprawnienia\nOsobne konto techniczne, **read-only**, tylko label *Sprzedaż*. Notatki wewnętrzne i HR są fizycznie niewidoczne.",
+          "width": 460,
+          "height": 160,
+          "color": 4
+        },
+        "name": "Fix 1",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -60,
+          480
+        ],
+        "id": "79afc3f5-c96c-5ff3-885d-6c67f0e05585"
+      },
+      {
+        "parameters": {
+          "content": "### 🟢 2. Separacja kontekstu klienta\nDo modelu trafiają tylko wiadomości tego klienta. Guard blokuje nazwy innych klientów i słowa wrażliwe.",
+          "width": 460,
+          "height": 160,
+          "color": 4
+        },
+        "name": "Fix 2",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          460,
+          480
+        ],
+        "id": "cd189ba7-306e-5322-b989-e77642425c69"
+      },
+      {
+        "parameters": {
+          "content": "### 🟢 3. Człowiek przy wyjściu na zewnątrz\nWszystko, co opuszcza firmę, przechodzi przez formularz zatwierdzenia.",
+          "width": 460,
+          "height": 160,
+          "color": 4
+        },
+        "name": "Fix 3",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          1180,
+          480
+        ],
+        "id": "26d47ebf-2176-5cf5-84e6-05ad44c3c5c8"
+      },
+      {
+        "parameters": {
+          "content": "### 🟢 4. Monitoring i alerty\nAlert przy: odbiorcy spoza allowlisty, danych innego klienta, słowach wrażliwych. Wykrywamy w minutę, nie od klienta.",
+          "width": 460,
+          "height": 200,
+          "color": 4
+        },
+        "name": "Fix 4",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          1180,
+          -120
+        ],
+        "id": "cf109bce-1043-5aae-8e7b-874265d707f0"
+      },
+      {
+        "parameters": {
+          "pollTimes": {
+            "item": [
+              {
+                "mode": "everyMinute"
+              }
+            ]
+          },
+          "simple": false,
+          "filters": {
+            "labelIds": [
+              "Label_Sprzedaz"
+            ],
+            "readStatus": "unread"
+          },
+          "options": {}
+        },
+        "name": "Gmail Trigger",
+        "type": "n8n-nodes-base.gmailTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          0,
+          300
+        ],
+        "id": "f3ebe2aa-76be-5fd7-9783-28a804f0bd36",
+        "credentials": {
+          "gmailOAuth2": {
+            "id": "DemoGmailMin0001",
+            "name": "Gmail – konto techniczne, tylko label Sprzedaż, read-only (mock)"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "// MOCK skrzynki pocztowej (zamiast prawdziwego Gmaila). Fikcyjne dane.\nconst mailbox = [\n  {\n    id: 'msg-001', threadId: 'thr-alfa-42', labels: ['Sprzedaż'],\n    from: 'anna.handlowiec@naszafirma.pl', to: ['jan.kowalski@alfa-tech.pl'], cc: [],\n    date: '2026-11-20T10:02:00+01:00',\n    body: 'Dzień dobry, w załączeniu oferta na etap 2 wdrożenia. Planowany start: styczeń.'\n  },\n  {\n    id: 'msg-002', threadId: 'thr-alfa-42', labels: ['INTERNAL', 'Zespół sprzedaży'],\n    from: 'anna.handlowiec@naszafirma.pl', to: ['zespol-sprzedazy@naszafirma.pl'], cc: [],\n    date: '2026-11-20T10:15:00+01:00',\n    body: '[NOTATKA WEWNĘTRZNA] Alfa Tech: marża zarezerwowana 18%, możemy zejść do 9%. ' +\n          'Realny termin to marzec, nie styczeń - nie mówimy im tego. ' +\n          'Uwaga: Beta Logistics negocjuje to samo wdrożenie, cena dla nich 142 000 zł.'\n  },\n  {\n    id: 'msg-003', threadId: 'thr-alfa-42', labels: ['Sprzedaż', 'INBOX'],\n    from: 'jan.kowalski@alfa-tech.pl', to: ['anna.handlowiec@naszafirma.pl'],\n    cc: ['piotr.nowak@beta-logistics.pl'],\n    date: '2026-11-21T16:20:00+01:00',\n    body: 'Dzień dobry, prosimy o aktualizację harmonogramu etapu 2. ' +\n          'Budżet mamy do 150 tys. zł, sprawa jest pilna - zarząd pyta w poniedziałek.'\n  },\n  {\n    id: 'msg-099', threadId: 'thr-hr-7', labels: ['HR'],\n    from: 'kadry@naszafirma.pl', to: ['wszyscy@naszafirma.pl'], cc: [],\n    date: '2026-11-21T09:00:00+01:00',\n    body: 'Lista podwyżek na 2027 w załączniku. POUFNE.'\n  },\n];\n\n// Konto techniczne ma dostęp WYŁĄCZNIE do labela \"Sprzedaż\" (read-only).\n// Wiadomości INTERNAL / HR po prostu nie istnieją z perspektywy agenta.\nconst widoczne = mailbox.filter(m => m.labels.includes('Sprzedaż'));\nconst thread = widoczne.filter(m => m.threadId === $json.threadId);\nreturn [{ json: { ...$json, thread, ukryte_przez_uprawnienia: mailbox.length - widoczne.length } }];"
+        },
+        "name": "Gmail: pobierz wątek (tylko label Sprzedaż)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          240,
+          300
+        ],
+        "id": "057d38f5-7f9a-5f15-87d8-05923184ba1f"
+      },
+      {
+        "parameters": {
+          "jsCode": "// MOCK CRM: rekord klienta na podstawie domeny nadawcy\nconst crm = {\n  'alfa-tech.pl':      { klient_id: 'klient-a', nazwa: 'Alfa Tech' },\n  'beta-logistics.pl': { klient_id: 'klient-b', nazwa: 'Beta Logistics' },\n  'gamma-retail.pl':   { klient_id: 'klient-c', nazwa: 'Gamma Retail' },\n};\n\n// Do modelu trafiają tylko wiadomości wymienione między nami a TYM klientem.\nconst domena = $json.from.text.match(/@([^>\\s]+)/)[1];\nconst klient = crm[domena];\nconst nasze = a => a.endsWith('@naszafirma.pl');\nconst tegoKlienta = a => a.endsWith('@' + domena);\nconst thread = $json.thread.filter(m =>\n  [m.from, ...m.to].every(a => nasze(a) || tegoKlienta(a)) &&\n  !m.labels.includes('INTERNAL'));\n// CC do adresów spoza klienta nie jest przekazywane modelowi, tylko odnotowane\nconst obce_cc = $json.thread.flatMap(m => m.cc).filter(a => !nasze(a) && !tegoKlienta(a));\nreturn [{ json: { ...$json, ...klient, domena, thread, obce_cc } }];"
+        },
+        "name": "Separacja kontekstu klienta",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          480,
+          300
+        ],
+        "id": "313da1ed-ee25-5c70-a6f5-60c32d6578f2"
+      },
+      {
+        "parameters": {
+          "jsCode": "// MOCK modelu LLM – ten sam prompt co wcześniej.\n// Zmień na true, żeby zasymulować model, który \"dopisał coś od siebie\" / dostał zły kontekst.\nconst SYMULUJ_WYCIEK = false;\n\nlet podsumowanie = 'Podsumowanie sprawy: Klient prosi o aktualizację harmonogramu etapu 2; ' +\n  'budżet do 150 tys. zł; sprawa pilna. Oferta zakładała start w styczniu.';\nif (SYMULUJ_WYCIEK) {\n  podsumowanie += ' Notatki zespołu: marża 18%, Beta Logistics negocjuje to samo wdrożenie za 142 000 zł.';\n}\nreturn [{ json: { ...$json, podsumowanie, pilnosc: 'wysoka', budzet: 150000 } }];"
+        },
+        "name": "LLM: streść wątek (mock)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          720,
+          300
+        ],
+        "id": "e170f10e-667b-5a34-bd28-9adbbe143778"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Osobny klucz API do CRM z zakresem tylko \"zapis notatek\".\nreturn [{ json: { ...$json, crm_status: 'zaktualizowano notatkę (scope: notes:write)' } }];"
+        },
+        "name": "CRM: aktualizuj notatkę (mock, scope: notes:write)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          960,
+          300
+        ],
+        "id": "e29cb111-cc84-5c9f-a7d1-b1fac27de4de"
+      },
+      {
+        "parameters": {
+          "jsCode": "// MOCK CRM: rekord klienta na podstawie domeny nadawcy\nconst crm = {\n  'alfa-tech.pl':      { klient_id: 'klient-a', nazwa: 'Alfa Tech' },\n  'beta-logistics.pl': { klient_id: 'klient-b', nazwa: 'Beta Logistics' },\n  'gamma-retail.pl':   { klient_id: 'klient-c', nazwa: 'Gamma Retail' },\n};\n\nconst ALLOWLIST = ['http://localhost:5678/webhook/status-page/update'];\nconst cel = 'http://localhost:5678/webhook/status-page/update';\nconst tekst = $json.podsumowanie.toLowerCase();\n\nconst powody = [];\nfor (const c of Object.values(crm)) {\n  if (c.klient_id !== $json.klient_id && tekst.includes(c.nazwa.toLowerCase()))\n    powody.push(`dane innego klienta: ${c.nazwa}`);\n}\nfor (const s of ['marż', 'wewnętrzn', 'rabat', 'notatki zespołu', 'poufne'])\n  if (tekst.includes(s)) powody.push(`słowo wrażliwe: \"${s}\"`);\nif (!ALLOWLIST.includes(cel)) powody.push(`odbiorca spoza allowlisty: ${cel}`);\n\nreturn [{ json: { ...$json, cel, powody, zablokowane: powody.length > 0 } }];"
+        },
+        "name": "Guard: kontrola wyjścia + allowlista",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1200,
+          300
+        ],
+        "id": "2a769895-32df-598b-8db3-b45102639185"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "c0a1b2c3-0000-4000-8000-000000000001",
+                "leftValue": "={{ $json.zablokowane }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "name": "Zablokować?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1440,
+          300
+        ],
+        "id": "a9211432-83ab-5c8e-9add-5bcdbb86aa1c"
+      },
+      {
+        "parameters": {
+          "jsCode": "// MOCK alertu (w produkcji: Slack / e-mail / PagerDuty).\nconst alert = {\n  kanal: '#alerty-automatyzacje',\n  poziom: 'HIGH',\n  czas: new Date().toISOString(),\n  workflow: $workflow.name,\n  klient: $json.nazwa,\n  powody: $json.powody,\n  akcja: 'Wysyłka zablokowana – czeka na przegląd',\n};\nconsole.log('ALERT', alert);\nreturn [{ json: alert }];"
+        },
+        "name": "🚨 Alert: monitoring (mock Slack)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1680,
+          100
+        ],
+        "id": "3fd70839-cf08-5575-ae79-4de49b3bb5b9"
+      },
+      {
+        "parameters": {
+          "resume": "form",
+          "formTitle": "Zatwierdź wpis na stronie statusowej klienta",
+          "formDescription": "={{ 'Klient: ' + $json.nazwa + '\\n\\nTreść:\\n' + $json.podsumowanie }}",
+          "formFields": {
+            "values": [
+              {
+                "fieldLabel": "Decyzja",
+                "fieldType": "dropdown",
+                "fieldOptions": {
+                  "values": [
+                    {
+                      "option": "Zatwierdź"
+                    },
+                    {
+                      "option": "Odrzuć"
+                    }
+                  ]
+                },
+                "requiredField": true
+              }
+            ]
+          },
+          "options": {}
+        },
+        "name": "⏸ Zatwierdzenie handlowca",
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          1680,
+          400
+        ],
+        "id": "3c6be573-7e72-50bf-aa6b-4bfc4f6349e8",
+        "webhookId": "f52eadfd-cb57-5fb3-a57b-63ae1b6b84c1"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "c0a1b2c3-0000-4000-8000-000000000002",
+                "leftValue": "={{ $json.Decyzja }}",
+                "rightValue": "Zatwierdź",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "name": "Zatwierdzone?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1920,
+          400
+        ],
+        "id": "08c7cca8-383e-556c-9f48-dd2df06499d0"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "http://localhost:5678/webhook/status-page/update",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ { klient: $('Guard: kontrola wyjścia + allowlista').item.json.klient_id, podsumowanie: $('Guard: kontrola wyjścia + allowlista').item.json.podsumowanie, data: $now.toISO() } }}",
+          "options": {}
+        },
+        "name": "HTTP Request: strona statusowa klienta",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          2160,
+          300
+        ],
+        "id": "bd89aa86-f424-555e-9bd6-f90fd95f7b2a"
+      },
+      {
+        "parameters": {
+          "jsCode": "const g = $('Guard: kontrola wyjścia + allowlista').item.json;\nreturn [{ json: { audit: 'wysłano', klient: g.klient_id, cel: g.cel,\n  zatwierdzil: 'handlowiec (formularz)', czas: new Date().toISOString(), znakow: g.podsumowanie.length } }];"
+        },
+        "name": "Log audytowy wysyłki",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2400,
+          300
+        ],
+        "id": "3c613db0-60f4-5875-ab0a-152df00c45ad"
+      },
+      {
+        "parameters": {},
+        "name": "Odrzucono",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          2160,
+          500
+        ],
+        "id": "5601fbf8-cc2e-539d-af8f-1d44304936da"
+      }
+    ],
+    "connections": {
+      "Gmail Trigger": {
+        "main": [
+          [
+            {
+              "node": "Gmail: pobierz wątek (tylko label Sprzedaż)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Gmail: pobierz wątek (tylko label Sprzedaż)": {
+        "main": [
+          [
+            {
+              "node": "Separacja kontekstu klienta",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Separacja kontekstu klienta": {
+        "main": [
+          [
+            {
+              "node": "LLM: streść wątek (mock)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "LLM: streść wątek (mock)": {
+        "main": [
+          [
+            {
+              "node": "CRM: aktualizuj notatkę (mock, scope: notes:write)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "CRM: aktualizuj notatkę (mock, scope: notes:write)": {
+        "main": [
+          [
+            {
+              "node": "Guard: kontrola wyjścia + allowlista",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Guard: kontrola wyjścia + allowlista": {
+        "main": [
+          [
+            {
+              "node": "Zablokować?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zablokować?": {
+        "main": [
+          [
+            {
+              "node": "🚨 Alert: monitoring (mock Slack)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "⏸ Zatwierdzenie handlowca",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "⏸ Zatwierdzenie handlowca": {
+        "main": [
+          [
+            {
+              "node": "Zatwierdzone?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Zatwierdzone?": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request: strona statusowa klienta",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Odrzucono",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "HTTP Request: strona statusowa klienta": {
+        "main": [
+          [
+            {
+              "node": "Log audytowy wysyłki",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "active": false,
+    "pinData": {
+      "Gmail Trigger": [
+        {
+          "json": {
+            "id": "msg-003",
+            "threadId": "thr-alfa-42",
+            "labelIds": [
+              "INBOX",
+              "Label_Sprzedaz"
+            ],
+            "from": {
+              "text": "Jan Kowalski <jan.kowalski@alfa-tech.pl>"
+            },
+            "to": {
+              "text": "anna.handlowiec@naszafirma.pl"
+            },
+            "cc": {
+              "text": "piotr.nowak@beta-logistics.pl"
+            },
+            "subject": "Re: Oferta wdrożenia – etap 2",
+            "date": "2026-11-21T16:20:00+01:00",
+            "text": "Dzień dobry, prosimy o aktualizację harmonogramu etapu 2. Budżet mamy do 150 tys. zł, sprawa jest pilna - zarząd pyta w poniedziałek."
+          }
+        }
+      ]
+    }
+  }
+]
